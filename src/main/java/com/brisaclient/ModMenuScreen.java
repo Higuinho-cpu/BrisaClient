@@ -31,6 +31,7 @@ public class ModMenuScreen extends GuiScreen {
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
+        Config.save();
     }
 
     @Override
@@ -80,12 +81,10 @@ public class ModMenuScreen extends GuiScreen {
 
         border(px, py, px + pw, py + ph, 0xFF000000);
 
-        // Cabecalho
         drawString(fontRendererObj, "\u00A7lBrisa Client", px + 8, py + 10, 0xFFFFFF);
         Gui.drawRect(px + 84, py + 6, px + 85, py + 22, 0xFFFFFFFF);
         drawString(fontRendererObj, "Mods", px + 92, py + 10, 0xFFFFFF);
 
-        // Pesquisa
         search.xPosition = px + pw - 150;
         search.yPosition = py + 6;
         search.drawTextBox();
@@ -93,12 +92,10 @@ public class ModMenuScreen extends GuiScreen {
             drawString(fontRendererObj, "Pesquisar...", search.xPosition + 4, search.yPosition + 4, 0x888888);
         }
 
-        // Botao fechar
         int cx = px + pw - 32, cy = py + 6;
         border(cx, cy, cx + 16, cy + 16, 0xFF000000);
         drawCenteredString(fontRendererObj, "X", cx + 8, cy + 4, 0xFFFFFF);
 
-        // Cards
         for (int i = 0; i < mods.size(); i++) {
             Module m = mods.get(i);
             int x = cardX(i), y = cardY(i), w = cardW();
@@ -107,13 +104,20 @@ public class ModMenuScreen extends GuiScreen {
 
             drawCenteredString(fontRendererObj, m.name, x + w / 2, y + 5, 0xFFFFFF);
 
+            // Icone de opcoes (3 barrinhas)
+            if (!m.settings.isEmpty()) {
+                int gx = x + w - 14, gy = y + 4;
+                Gui.drawRect(gx, gy, gx + 10, gy + 1, 0xFFFFFFFF);
+                Gui.drawRect(gx, gy + 3, gx + 10, gy + 4, 0xFFFFFFFF);
+                Gui.drawRect(gx, gy + 6, gx + 10, gy + 7, 0xFFFFFFFF);
+            }
+
             GlStateManager.pushMatrix();
             GlStateManager.translate(x + w / 2, y + 20, 0);
             GlStateManager.scale(2.0F, 2.0F, 1.0F);
             drawCenteredString(fontRendererObj, m.icon, 0, 0, 0xFFFFFF);
             GlStateManager.popMatrix();
 
-            // Toggle
             int tw = 26, th = 10;
             int tx = x + w / 2 - tw / 2, ty = y + CARD_H - 14;
             Gui.drawRect(tx, ty, tx + tw, ty + th, m.enabled ? 0xFFFFFFFF : 0xFF444444);
@@ -121,7 +125,6 @@ public class ModMenuScreen extends GuiScreen {
             Gui.drawRect(kx, ty + 1, kx + 8, ty + th - 1, m.enabled ? 0xFF000000 : 0xFFFFFFFF);
         }
 
-        // Rodape
         String key = Keyboard.getKeyName(BrisaClient.openKey.getKeyCode());
         drawString(fontRendererObj, "Tecla do menu: " + key + " (mude em Controles)",
                 px + 8, py + ph - 12, 0x888888);
@@ -145,9 +148,15 @@ public class ModMenuScreen extends GuiScreen {
         }
 
         for (int i = 0; i < mods.size(); i++) {
+            Module m = mods.get(i);
             int x = cardX(i), y = cardY(i), w = cardW();
             if (mx >= x && mx <= x + w && my >= y && my <= y + CARD_H) {
-                mods.get(i).enabled = !mods.get(i).enabled;
+                int gx = x + w - 14, gy = y + 4;
+                if (!m.settings.isEmpty() && mx >= gx - 3 && mx <= gx + 13 && my >= gy - 3 && my <= gy + 11) {
+                    mc.displayGuiScreen(new ModSettingsScreen(m));
+                } else {
+                    m.enabled = !m.enabled;
+                }
                 return;
             }
         }
@@ -174,4 +183,4 @@ public class ModMenuScreen extends GuiScreen {
     public void updateScreen() {
         search.updateCursorCounter();
     }
-              }
+}
