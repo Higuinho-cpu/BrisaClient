@@ -1,8 +1,9 @@
 package com.brisaclient;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.MathHelper;
@@ -29,12 +30,12 @@ public class BrisaClient {
             new KeyBinding("Abrir Mod Menu", Keyboard.KEY_RSHIFT, "BrisaClient");
 
     public static final List<Module> modules = new ArrayList<Module>();
-    public static final Module fps = add(new Module("FPS", "FPS"));
-    public static final Module cps = add(new Module("CPS", "CPS"));
-    public static final Module coords = add(new Module("Coordenadas", "XYZ"));
-    public static final Module direction = add(new Module("Direcao", "DIR"));
-    public static final Module armor = add(new Module("Armor Status", "ARM"));
-    public static final Module fullbright = add(new Module("Fullbright", "LUZ"));
+    public static final Module fps = add(new Module("FPS", "FPS", true, true));
+    public static final Module cps = add(new Module("CPS", "CPS", true, true));
+    public static final Module coords = add(new Module("Coordenadas", "XYZ", true, true));
+    public static final Module direction = add(new Module("Direcao", "DIR", true, true));
+    public static final Module armor = add(new Module("Armor Status", "ARM", true, false));
+    public static final Module fullbright = add(new Module("Fullbright", "LUZ", false, false));
 
     private static Module add(Module m) {
         modules.add(m);
@@ -44,11 +45,13 @@ public class BrisaClient {
     private final List<Long> clicks = new ArrayList<Long>();
     private float oldGamma = 1.0F;
     private boolean gammaApplied = false;
+    private int y;
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         ClientRegistry.registerKeyBinding(openKey);
         MinecraftForge.EVENT_BUS.register(this);
+        Config.load();
     }
 
     @SubscribeEvent
@@ -92,8 +95,14 @@ public class BrisaClient {
         return clicks.size();
     }
 
-    private void line(Minecraft mc, String text, int y) {
-        mc.fontRendererObj.drawStringWithShadow(text, 4, y, 0xFFFFFF);
+    private void text(Minecraft mc, Module m, String t) {
+        float s = m.size.value / 100F;
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(4, y, 0);
+        GlStateManager.scale(s, s, 1F);
+        mc.fontRendererObj.drawString(t, 0, 0, 0xFFFFFF, m.shadow.bool);
+        GlStateManager.popMatrix();
+        y += (int) (12 * s);
     }
 
     @SubscribeEvent
@@ -101,37 +110,38 @@ public class BrisaClient {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.thePlayer == null || mc.gameSettings.showDebugInfo) return;
 
-        int y = 4;
+        y = 4;
         if (fps.enabled) {
-            line(mc, "FPS: " + Minecraft.getDebugFPS(), y);
-            y += 12;
+            text(mc, fps, "FPS: " + Minecraft.getDebugFPS());
         }
         if (cps.enabled) {
-            line(mc, "CPS: " + getCps(), y);
-            y += 12;
+            text(mc, cps, "CPS: " + getCps());
         }
         if (coords.enabled) {
-            line(mc, String.format("XYZ: %.0f %.0f %.0f",
-                    mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ), y);
-            y += 12;
+            text(mc, coords, String.format("XYZ: %.0f %.0f %.0f",
+                    mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ));
         }
         if (direction.enabled) {
             EnumFacing f = EnumFacing.getHorizontal(
                     MathHelper.floor_double((double) (mc.thePlayer.rotationYaw * 4.0F / 360.0F) + 0.5D) & 3);
-            line(mc, "Direcao: " + f.getName(), y);
-            y += 12;
+            text(mc, direction, "Direcao: " + f.getName());
         }
         if (armor.enabled) {
+            float s = armor.size.value / 100F;
+            GlStateManager.pushMatrix();
+            GlStateManager.translate(4, y, 0);
+            GlStateManager.scale(s, s, 1F);
             RenderHelper.enableGUIStandardItemLighting();
             for (int i = 0; i < 4; i++) {
-                ItemStack s = mc.thePlayer.inventory.armorItemInSlot(3 - i);
-                if (s != null) {
-                    int ay = y + i * 18;
-                    mc.getRenderItem().renderItemAndEffectIntoGUI(s, 4, ay);
-                    mc.getRenderItem().renderItemOverlayIntoGUI(mc.fontRendererObj, s, 4, ay, null);
+                ItemStack st = mc.thePlayer.inventory.armorItemInSlot(3 - i);
+                if (st != null) {
+                    mc.getRenderItem().renderItemAndEffectIntoGUI(st, 0, i * 18);
+                    mc.getRenderItem().renderItemOverlayIntoGUI(mc.fontRendererObj, st, 0, i * 18, null);
                 }
             }
             RenderHelper.disableStandardItemLighting();
+            GlStateManager.popMatrix();
+            y += (int) (72 * s);
         }
     }
 }
